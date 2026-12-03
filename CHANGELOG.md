@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.1.3 (2026-12-03)
+
+- Excluded internal release sync PRs from appearing in future release changelogs. (#8)
+
 ## v0.1.2 (2026-12-03)
 
 - Automated cleanup of merged branches in this repository when preparing a new release. (#5)

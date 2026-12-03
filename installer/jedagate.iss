@@ -1,5 +1,5 @@
 #define MyAppName "JedaGate"
-#define MyAppVersion "0.1.2"
+#define MyAppVersion "0.1.3"
 #define MyAppExeName "JedaGate.exe"
 
 [Setup]
