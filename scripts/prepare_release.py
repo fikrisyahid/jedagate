@@ -86,7 +86,7 @@ def fetch_merged_prs(since_iso: str | None) -> list[dict]:
         check=True,
         cwd=ROOT,
     )
-    prs = json.loads(res.stdout)
+    prs = [pr for pr in json.loads(res.stdout) if (pr.get("headRefName") or "") != "main"]
     if not since_iso:
         return prs
     since_dt = datetime.datetime.fromisoformat(since_iso.replace("Z", "+00:00"))
