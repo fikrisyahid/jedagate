@@ -4,9 +4,10 @@
 
 <h1 align="center">JedaGate</h1>
 
-A simple PySide6 Windows desktop application that monitors selected `.exe` files and displays a mandatory checklist pop-up before allowing them to launch.
+A simple cross-platform (Windows, macOS, Linux) PySide6 desktop application that monitors selected applications and displays a mandatory checklist pop-up before allowing them to launch.
 
 ## Documentation
-- [Architecture](docs/ARCHITECTURE.md) — Code structure, process monitoring flow, and data storage.
-- [Commands](docs/COMMANDS.md) — Development and build commands.
-- [Contribution](docs/CONTRIBUTION.md) — Contribution guidelines and development principles.
+- [Architecture](docs/ARCHITECTURE.md) — Code structure, cross-platform process monitoring, and data storage.
+- [Commands](docs/COMMANDS.md) — Development, testing, and build commands.
+- [Contribution](docs/CONTRIBUTION.md) — Branching, PR rules, and automated release flow.
+- [Changelog](CHANGELOG.md) — Release history.
