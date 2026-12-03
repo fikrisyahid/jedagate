@@ -11,11 +11,16 @@ SRC_DIR = str(ROOT / "src")
 if SRC_DIR not in sys.path:
     sys.path.insert(0, SRC_DIR)
 
-from config import ConfigManager  # noqa: E402
+from config import ConfigManager, get_default_checklist  # noqa: E402
 from monitor import ProcessMonitor  # noqa: E402
 
 
 class TestCoreLogic(unittest.TestCase):
+    def test_default_checklist_by_language(self) -> None:
+        self.assertIn("No urgent work or tasks piling up", get_default_checklist("en"))
+        self.assertIn("Sudah tidak ada kerjaan mendesak yang numpuk", get_default_checklist("id"))
+        self.assertEqual(get_default_checklist("unknown"), get_default_checklist("id"))
+
     def test_config_save_load_and_checklist_modes(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             cfg_path = Path(tmp) / "config.json"

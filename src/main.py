@@ -6,7 +6,7 @@ from pathlib import Path
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import QApplication, QDialog
 
-from config import ConfigManager
+from config import ConfigManager, get_default_checklist
 from i18n import Translator
 from monitor import ProcessMonitor
 from startup import set_run_on_startup
@@ -58,10 +58,13 @@ def main() -> int:
     if config.language is None:
         lang_dialog = LanguageDialog(translator)
         if lang_dialog.exec() == QDialog.DialogCode.Accepted:
-            config.language = lang_dialog.selected_language
+            selected_lang = lang_dialog.selected_language
         else:
-            config.language = "id"
-        translator.set_language(config.language)
+            selected_lang = "id"
+        config.language = selected_lang
+        if not config.global_checklist:
+            config.global_checklist = get_default_checklist(selected_lang)
+        translator.set_language(selected_lang)
 
     # Sync startup registry with saved config
     set_run_on_startup(config.run_on_startup)

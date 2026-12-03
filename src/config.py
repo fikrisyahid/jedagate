@@ -6,14 +6,22 @@ import sys
 from pathlib import Path
 from typing import Any
 
+DEFAULT_CHECKLISTS: dict[str, list[str]] = {
+    "id": [
+        "Sudah tidak ada kerjaan mendesak yang numpuk",
+        "Sudah mandi / beres-beres",
+    ],
+    "en": [
+        "No urgent work or tasks piling up",
+        "Already showered / tidied up",
+    ],
+}
+
 DEFAULT_CONFIG: dict[str, Any] = {
     "language": None,  # "id" or "en"; None triggers first-run prompt
     "theme": "system",  # "light", "dark", "system"
     "run_on_startup": False,
-    "global_checklist": [
-        "Sudah tidak ada kerjaan mendesak yang numpuk",
-        "Sudah mandi / beres-beres",
-    ],
+    "global_checklist": [],
     "apps": [],
     # Each app entry:
     # {
@@ -24,6 +32,10 @@ DEFAULT_CONFIG: dict[str, Any] = {
     #   "checklist": []    # used when mode == "custom"
     # }
 }
+
+
+def get_default_checklist(lang: str) -> list[str]:
+    return list(DEFAULT_CHECKLISTS.get(lang, DEFAULT_CHECKLISTS["id"]))
 
 
 def get_base_dir() -> Path:
