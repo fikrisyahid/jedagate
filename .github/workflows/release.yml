@@ -55,7 +55,7 @@ jobs:
       - name: Build macOS app archive
         if: runner.os == 'macOS'
         run: |
-          uv run pyinstaller --noconfirm --clean --windowed --name JedaGate --icon assets/icon.png --add-data "assets:assets" --paths src src/main.py
+          uv run --with pillow pyinstaller --noconfirm --clean --windowed --name JedaGate --icon assets/icon.png --add-data "assets:assets" --paths src src/main.py
           cd dist && zip -r JedaGate-macOS.zip JedaGate.app
 
       - name: Build Linux archive
