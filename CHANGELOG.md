@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.1.5 (2026-12-03)
+
+- Fixed PR validation check so label and description updates are always read from the latest PR state. (#14)
+
 ## v0.1.4 (2026-12-03)
 
 - GitHub Releases now display the version's changelog directly in the release description instead of linking to CHANGELOG.md. (#11)
