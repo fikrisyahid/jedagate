@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.2 (2026-12-03)
+
+- Automated cleanup of merged branches in this repository when preparing a new release. (#5)
+- Fixed automated post-release sync so it respects branch protection rules on staging. (#4)
+
 ## v0.1.1 (2026-12-03)
 
 - Fixed macOS release packaging by enabling automatic app icon conversion during build. (#2)
