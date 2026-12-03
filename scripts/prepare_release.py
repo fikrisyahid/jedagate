@@ -79,7 +79,7 @@ def fetch_merged_prs(since_iso: str | None) -> list[dict]:
             "--limit",
             "100",
             "--json",
-            "number,title,body,labels,mergedAt",
+            "number,title,body,labels,mergedAt,headRefName,isCrossRepository",
         ],
         capture_output=True,
         text=True,
@@ -141,6 +141,26 @@ def update_changelog(new_version: str, entries: list[str]) -> None:
     CHANGELOG.write_text(updated, encoding="utf-8")
 
 
+def cleanup_merged_branches(prs: list[dict]) -> None:
+    protected = {"main", "staging"}
+    seen: set[str] = set()
+    for pr in prs:
+        if pr.get("isCrossRepository", True):
+            continue
+        branch = (pr.get("headRefName") or "").strip()
+        if not branch or branch in protected or branch in seen:
+            continue
+        seen.add(branch)
+        res = subprocess.run(
+            ["git", "push", "origin", "--delete", branch],
+            capture_output=True,
+            text=True,
+            cwd=ROOT,
+        )
+        if res.returncode == 0:
+            print(f"Deleted merged branch: {branch}")
+
+
 def main() -> int:
     current = read_current_version()
     since_iso = get_last_tag_date()
@@ -161,6 +181,7 @@ def main() -> int:
     new_version = bump_version(current, labels)
     update_version_files(new_version)
     update_changelog(new_version, entries)
+    cleanup_merged_branches(prs)
 
     print(f"Prepared release v{new_version} from {len(prs)} PR(s).")
     github_output = os.environ.get("GITHUB_OUTPUT")
