@@ -1,0 +1,75 @@
+from __future__ import annotations
+
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC_DIR = str(ROOT / "src")
+if SRC_DIR not in sys.path:
+    sys.path.insert(0, SRC_DIR)
+
+from config import ConfigManager  # noqa: E402
+from monitor import ProcessMonitor  # noqa: E402
+
+
+class TestCoreLogic(unittest.TestCase):
+    def test_config_save_load_and_checklist_modes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg_path = Path(tmp) / "config.json"
+            with patch("config.get_config_path", return_value=cfg_path):
+                cfg = ConfigManager()
+                cfg.language = "en"
+                cfg.global_checklist = ["Wash dishes", "Finish work"]
+
+                app_global = {"name": "game.exe", "path": "", "enabled": True, "mode": "global", "checklist": []}
+                app_custom = {
+                    "name": "skyrim.exe",
+                    "path": "",
+                    "enabled": True,
+                    "mode": "custom",
+                    "checklist": ["Backup saves"],
+                }
+                cfg.apps = [app_global, app_custom]
+
+                # Reload from disk to verify atomic persistence
+                reloaded = ConfigManager()
+                self.assertEqual(reloaded.language, "en")
+                self.assertEqual(reloaded.get_checklist_for_app(app_global), ["Wash dishes", "Finish work"])
+                self.assertEqual(reloaded.get_checklist_for_app(app_custom), ["Backup saves"])
+                self.assertFalse((Path(tmp) / "config.json.tmp").exists())
+
+    def test_monitor_match_target(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg_path = Path(tmp) / "config.json"
+            with patch("config.get_config_path", return_value=cfg_path):
+                cfg = ConfigManager()
+                cfg.apps = [
+                    {"name": "SkyrimSE.exe", "path": "", "enabled": True, "mode": "global", "checklist": []},
+                    {
+                        "name": "helldivers2.exe",
+                        "path": r"D:\Games\Helldivers2\helldivers2.exe",
+                        "enabled": True,
+                        "mode": "global",
+                        "checklist": [],
+                    },
+                    {"name": "disabled.exe", "path": "", "enabled": False, "mode": "global", "checklist": []},
+                ]
+                monitor = ProcessMonitor(cfg)
+
+                # Case-insensitive match by name
+                self.assertIsNotNone(monitor._match_target("skyrimse.exe", r"C:\any\SkyrimSE.exe"))
+                # Match by full path
+                self.assertIsNotNone(
+                    monitor._match_target("helldivers2.exe", r"d:\games\helldivers2\helldivers2.exe")
+                )
+                # Disabled app must not match
+                self.assertIsNone(monitor._match_target("disabled.exe", r"C:\disabled.exe"))
+                # Unlisted app must not match
+                self.assertIsNone(monitor._match_target("notepad.exe", r"C:\Windows\notepad.exe"))
+
+
+if __name__ == "__main__":
+    unittest.main()

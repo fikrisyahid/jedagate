@@ -1,0 +1,14 @@
+[project]
+name = "jedaexe"
+version = "0.1.0"
+description = "A simple PySide6 Windows app that pauses selected .exe launches with a mandatory checklist."
+requires-python = ">=3.12"
+dependencies = [
+    "psutil>=7.2.2",
+    "pyside6>=6.12.1",
+]
+
+[dependency-groups]
+dev = [
+    "pyinstaller>=6.22.3",
+]
