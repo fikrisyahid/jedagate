@@ -9,11 +9,11 @@ This project uses `uv` for Python environment and dependency management.
 uv run manage.py --dev
 ```
 
-### Build `.exe` & Windows Installer to `dist/`
+### Build Application & Windows Installer into `dist/`
 ```powershell
 uv run manage.py --build
 ```
-> **Note:** To generate `dist/JedaGate-Setup.exe`, install **Inno Setup 6** (`winget install JRSoftware.InnoSetup`). Without Inno Setup, the build still produces the standalone application in `dist/JedaGate/JedaGate.exe`.
+> **Note:** On Windows, `manage.py --build` automatically checks for **Inno Setup 6** and installs it via `winget` if missing, then builds `dist/JedaGate-Setup.exe`. If offline, it falls back to `dist/JedaGate/JedaGate.exe`.
 
 ---
 
@@ -24,22 +24,27 @@ uv run manage.py --build
 uv sync
 ```
 
+### Run Unit Tests
+```powershell
+uv run python -m unittest discover -s tests -v
+```
+
 ### Run Application Directly
 ```powershell
 uv run python src/main.py
 ```
 
-### Run Minimized to System Tray (Windows Startup Mode)
+### Run Minimized to System Tray (Startup Mode)
 ```powershell
 uv run python src/main.py --minimized
 ```
 
-### Build `.exe` with PyInstaller
+### Build with PyInstaller (Windows)
 ```powershell
 uv run pyinstaller --noconfirm --clean --windowed --name JedaGate --icon assets/icon.ico --add-data "assets;assets" --paths src src/main.py
 ```
 
 ### Build Windows Installer with Inno Setup
 ```powershell
-& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\jedagate.iss
+& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" installer\jedagate.iss
 ```
