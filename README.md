@@ -1,4 +1,8 @@
-# JedaExe
+<p align="center">
+  <img src="assets/icon.png" alt="JedaExe Icon" width="84" />
+</p>
+
+<h1 align="center">JedaExe</h1>
 
 A simple PySide6 Windows desktop application that monitors selected `.exe` files and displays a mandatory checklist pop-up before allowing them to launch.
 
