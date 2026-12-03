@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QHBoxLayout,
     QHeaderView,
+    QInputDialog,
     QLabel,
     QLineEdit,
     QListWidget,
@@ -91,6 +92,7 @@ class AppEditorDialog(QDialog):
         custom_layout.addWidget(QLabel(translator.t("app_custom_label")))
         self.custom_list = QListWidget()
         self.custom_list.setMaximumHeight(160)
+        self.custom_list.itemDoubleClicked.connect(lambda _: self._edit_custom_item())
         custom_layout.addWidget(self.custom_list)
 
         add_row = QHBoxLayout()
@@ -102,6 +104,10 @@ class AppEditorDialog(QDialog):
         btn_add_item = QPushButton(translator.t("btn_add"))
         btn_add_item.clicked.connect(self._add_custom_item)
         add_row.addWidget(btn_add_item)
+
+        btn_edit_item = QPushButton(translator.t("btn_edit"))
+        btn_edit_item.clicked.connect(self._edit_custom_item)
+        add_row.addWidget(btn_edit_item)
 
         btn_remove_item = QPushButton(translator.t("btn_remove"))
         btn_remove_item.clicked.connect(self._remove_custom_item)
@@ -151,6 +157,19 @@ class AppEditorDialog(QDialog):
         if text:
             self.custom_list.addItem(text)
             self.custom_input.clear()
+
+    def _edit_custom_item(self) -> None:
+        item = self.custom_list.currentItem()
+        if not item:
+            return
+        new_text, ok = QInputDialog.getText(
+            self,
+            self.translator.t("edit_item_title"),
+            self.translator.t("edit_item_label"),
+            text=item.text(),
+        )
+        if ok and new_text.strip():
+            item.setText(new_text.strip())
 
     def _remove_custom_item(self) -> None:
         for item in self.custom_list.selectedItems():
@@ -265,6 +284,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.lbl_global_hint)
 
         self.global_list = QListWidget()
+        self.global_list.itemDoubleClicked.connect(lambda _: self._edit_global_item())
         layout.addWidget(self.global_list)
 
         input_row = QHBoxLayout()
@@ -275,6 +295,10 @@ class MainWindow(QMainWindow):
         self.btn_add_global = QPushButton()
         self.btn_add_global.clicked.connect(self._add_global_item)
         input_row.addWidget(self.btn_add_global)
+
+        self.btn_edit_global = QPushButton()
+        self.btn_edit_global.clicked.connect(self._edit_global_item)
+        input_row.addWidget(self.btn_edit_global)
 
         self.btn_remove_global = QPushButton()
         self.btn_remove_global.clicked.connect(self._remove_global_item)
@@ -344,6 +368,7 @@ class MainWindow(QMainWindow):
         self.lbl_global_hint.setText(t("global_hint"))
         self.global_input.setPlaceholderText(t("add_item_placeholder"))
         self.btn_add_global.setText(t("btn_add"))
+        self.btn_edit_global.setText(t("btn_edit"))
         self.btn_remove_global.setText(t("btn_remove"))
 
         self.lbl_lang.setText(t("settings_language"))
@@ -413,6 +438,23 @@ class MainWindow(QMainWindow):
         self.config.global_checklist = items
         self.global_input.clear()
         self._refresh_global_list()
+
+    def _edit_global_item(self) -> None:
+        row = self.global_list.currentRow()
+        items = self.config.global_checklist
+        if row < 0 or row >= len(items):
+            return
+        new_text, ok = QInputDialog.getText(
+            self,
+            self.translator.t("edit_item_title"),
+            self.translator.t("edit_item_label"),
+            text=items[row],
+        )
+        if ok and new_text.strip():
+            items[row] = new_text.strip()
+            self.config.global_checklist = items
+            self._refresh_global_list()
+            self.global_list.setCurrentRow(row)
 
     def _remove_global_item(self) -> None:
         selected = self.global_list.currentRow()
