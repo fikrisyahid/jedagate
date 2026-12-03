@@ -8,6 +8,7 @@ from PySide6.QtCore import QFileInfo, QTime, Qt, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QButtonGroup,
     QCheckBox,
     QComboBox,
     QDialog,
@@ -85,8 +86,11 @@ class AppEditorDialog(QDialog):
         # Mode selector
         layout.addWidget(QLabel(translator.t("app_mode_label")))
         mode_row = QHBoxLayout()
+        self.checklist_mode_group = QButtonGroup(self)
         self.rb_global = QRadioButton(translator.t("mode_global"))
         self.rb_custom = QRadioButton(translator.t("mode_custom"))
+        self.checklist_mode_group.addButton(self.rb_global)
+        self.checklist_mode_group.addButton(self.rb_custom)
         self.rb_global.setChecked(True)
         self.rb_global.toggled.connect(self._toggle_custom_section)
         mode_row.addWidget(self.rb_global)
@@ -130,8 +134,11 @@ class AppEditorDialog(QDialog):
         # Active hours schedule mode
         layout.addWidget(QLabel(translator.t("app_schedule_label")))
         sched_mode_row = QHBoxLayout()
+        self.schedule_mode_group = QButtonGroup(self)
         self.rb_sched_global = QRadioButton(translator.t("mode_global"))
         self.rb_sched_custom = QRadioButton(translator.t("mode_custom"))
+        self.schedule_mode_group.addButton(self.rb_sched_global)
+        self.schedule_mode_group.addButton(self.rb_sched_custom)
         self.rb_sched_global.setChecked(True)
         self.rb_sched_global.toggled.connect(self._toggle_schedule_section)
         sched_mode_row.addWidget(self.rb_sched_global)
@@ -205,9 +212,11 @@ class AppEditorDialog(QDialog):
 
     def _toggle_custom_section(self) -> None:
         self.custom_container.setVisible(self.rb_custom.isChecked())
+        self.adjustSize()
 
     def _toggle_schedule_section(self) -> None:
         self.sched_container.setVisible(self.rb_sched_custom.isChecked())
+        self.adjustSize()
 
     def _toggle_app_time_inputs(self) -> None:
         enabled = self.cb_app_active_hours.isChecked()
