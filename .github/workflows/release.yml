@@ -105,9 +105,17 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ needs.check-version.outputs.version }}
         run: |
+          python3 -c '
+          import os, pathlib, re
+          ver = os.environ["VERSION"]
+          text = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
+          m = re.search(rf"^##\s+v{re.escape(ver)}\b[^\n]*\n(.*?)(?=^##\s+v|\Z)", text, re.MULTILINE | re.DOTALL)
+          notes = m.group(1).strip() if m else f"Release v{ver}."
+          pathlib.Path("release_notes.md").write_text(notes + "\n", encoding="utf-8")
+          '
           gh release create "v${VERSION}" release-artifacts/* \
             --title "JedaGate v${VERSION}" \
-            --notes "See [CHANGELOG.md](CHANGELOG.md) for details."
+            --notes-file release_notes.md
 
       - name: Open PR to sync main back into staging
         env:
