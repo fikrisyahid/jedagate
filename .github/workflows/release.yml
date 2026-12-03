@@ -1,0 +1,118 @@
+name: Release & Sync Staging
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  check-version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      should_release: ${{ steps.ver.outputs.should_release }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check if current version is already tagged
+        id: ver
+        run: |
+          VERSION=$(python3 -c "import re, pathlib; m=re.search(r'^version\s*=\s*\"(\d+\.\d+\.\d+)\"', pathlib.Path('pyproject.toml').read_text(), re.M); print(m.group(1))")
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          if git rev-parse "v${VERSION}" >/dev/null 2>&1; then
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: check-version
+    if: needs.check-version.outputs.should_release == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Sync dependencies
+        run: uv sync
+
+      - name: Build Windows installer
+        if: runner.os == 'Windows'
+        run: |
+          uv run pyinstaller --noconfirm --clean --windowed --name JedaGate --icon assets/icon.ico --add-data "assets;assets" --paths src src/main.py
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\jedagate.iss
+
+      - name: Build macOS app archive
+        if: runner.os == 'macOS'
+        run: |
+          uv run pyinstaller --noconfirm --clean --windowed --name JedaGate --icon assets/icon.png --add-data "assets:assets" --paths src src/main.py
+          cd dist && zip -r JedaGate-macOS.zip JedaGate.app
+
+      - name: Build Linux archive
+        if: runner.os == 'Linux'
+        run: |
+          uv run pyinstaller --noconfirm --clean --windowed --name JedaGate --add-data "assets:assets" --paths src src/main.py
+          cd dist && tar -czf JedaGate-Linux.tar.gz JedaGate
+
+      - name: Upload Windows artifact
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: JedaGate-Windows
+          path: dist/JedaGate-Setup.exe
+
+      - name: Upload macOS artifact
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: JedaGate-macOS
+          path: dist/JedaGate-macOS.zip
+
+      - name: Upload Linux artifact
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: JedaGate-Linux
+          path: dist/JedaGate-Linux.tar.gz
+
+  publish-and-sync:
+    needs: [check-version, build]
+    if: needs.check-version.outputs.should_release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+          merge-multiple: true
+
+      - name: Create GitHub Release & Tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.check-version.outputs.version }}
+        run: |
+          gh release create "v${VERSION}" release-artifacts/* \
+            --title "JedaGate v${VERSION}" \
+            --notes "See [CHANGELOG.md](CHANGELOG.md) for details."
+
+      - name: Sync main back into staging
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin staging
+          git checkout staging
+          git merge --no-edit origin/main
+          git push origin staging

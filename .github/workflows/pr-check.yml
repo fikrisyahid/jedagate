@@ -1,0 +1,55 @@
+name: PR Validation & Tests
+
+on:
+  pull_request:
+    branches: [staging]
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
+
+jobs:
+  validate-and-test:
+    name: Validate PR & Run Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check PR has exactly 1 valid label
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const valid = new Set(['breaking', 'feature', 'fix', 'chore', 'docs']);
+            const labels = context.payload.pull_request.labels.map(l => l.name.toLowerCase());
+            const matched = labels.filter(l => valid.has(l));
+            if (labels.length !== 1 || matched.length !== 1) {
+              core.setFailed(
+                `PR must have exactly 1 label from: ${[...valid].join(', ')}. Found: [${labels.join(', ')}]`
+              );
+            }
+
+      - name: Check PR follows description template
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const body = context.payload.pull_request.body || '';
+            const requiredSections = ['## Summary', '## Changelog', '## Testing'];
+            for (const section of requiredSections) {
+              if (!body.includes(section)) {
+                core.setFailed(`PR description is missing required section: "${section}". Please use the PR template.`);
+                return;
+              }
+            }
+            const changelogMatch = body.match(/##\s*Changelog\s*\r?\n([\s\S]*?)(?=\r?\n##\s|$)/i);
+            const cleaned = (changelogMatch ? changelogMatch[1] : '')
+              .replace(/<!--[\s\S]*?-->/g, '')
+              .trim();
+            if (!cleaned) {
+              core.setFailed('The "## Changelog" section must contain a user-facing description of the change.');
+            }
+
+      - uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Sync dependencies
+        run: uv sync
+
+      - name: Run unit tests
+        run: uv run python -m unittest discover -s tests -v
