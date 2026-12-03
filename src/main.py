@@ -16,7 +16,7 @@ from ui.language_dialog import LanguageDialog
 from ui.main_window import MainWindow
 from ui.tray import TrayManager, create_app_icon
 
-INSTANCE_KEY = "JedaExeSingleInstanceServer"
+INSTANCE_KEY = "JedaGateSingleInstanceServer"
 
 
 def _notify_existing_instance() -> bool:

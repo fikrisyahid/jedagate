@@ -1,31 +1,27 @@
 from __future__ import annotations
 
-import winreg
-
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication
 
 
-def _is_windows_dark_mode() -> bool:
-    try:
-        key_path = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key_path) as key:
-            value, _ = winreg.QueryValueEx(key, "AppsUseLightTheme")
-            return value == 0
-    except OSError:
+def _is_system_dark_mode(app: QApplication | None = None) -> bool:
+    instance = app or QApplication.instance()
+    if instance is None:
         return False
+    return instance.styleHints().colorScheme() == Qt.ColorScheme.Dark
 
 
-def resolve_theme(theme_setting: str) -> str:
+def resolve_theme(theme_setting: str, app: QApplication | None = None) -> str:
     if theme_setting == "dark":
         return "dark"
     if theme_setting == "light":
         return "light"
-    return "dark" if _is_windows_dark_mode() else "light"
+    return "dark" if _is_system_dark_mode(app) else "light"
 
 
 def apply_theme(app: QApplication, theme_setting: str) -> None:
-    effective = resolve_theme(theme_setting)
+    effective = resolve_theme(theme_setting, app)
     app.setStyle("Fusion")
 
     palette = QPalette()

@@ -1,6 +1,6 @@
 # Contribution Guide
 
-Thank you for your interest in contributing to **JedaExe**!
+Thank you for your interest in contributing to **JedaGate**!
 
 ## Prerequisites
 - Windows 10 / 11

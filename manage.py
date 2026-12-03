@@ -12,7 +12,7 @@ SRC_DIR = ROOT / "src"
 MAIN_PY = SRC_DIR / "main.py"
 ASSETS_DIR = ROOT / "assets"
 ICON_ICO = ASSETS_DIR / "icon.ico"
-ISS_SCRIPT = ROOT / "installer" / "jedaexe.iss"
+ISS_SCRIPT = ROOT / "installer" / "jedagate.iss"
 
 
 def run_dev() -> int:
@@ -58,7 +58,7 @@ def try_install_inno_setup() -> bool:
 
 def cleanup_build_artifacts() -> None:
     build_dir = ROOT / "build"
-    spec_file = ROOT / "JedaExe.spec"
+    spec_file = ROOT / "JedaGate.spec"
     if build_dir.exists():
         shutil.rmtree(build_dir, ignore_errors=True)
     if spec_file.exists():
@@ -74,7 +74,7 @@ def run_build() -> int:
         "--clean",
         "--windowed",
         "--name",
-        "JedaExe",
+        "JedaGate",
         "--icon",
         str(ICON_ICO),
         "--add-data",
@@ -101,20 +101,20 @@ def run_build() -> int:
         print(
             "\n[build] Failed to install or locate Inno Setup (offline or terminal restart required)."
         )
-        print("[build] Falling back to PyInstaller output only: dist/JedaExe/JedaExe.exe")
+        print("[build] Falling back to PyInstaller output only: dist/JedaGate/JedaGate.exe")
         return 0
 
     print(f"[build] Running Inno Setup ({iscc})...")
     code = subprocess.call([iscc, str(ISS_SCRIPT)], cwd=ROOT)
     if code == 0:
-        print("\n[build] Done! Installer created at: dist/JedaExe-Setup.exe")
+        print("\n[build] Done! Installer created at: dist/JedaGate-Setup.exe")
     else:
-        print("\n[build] Inno Setup failed. PyInstaller output is still available at: dist/JedaExe/JedaExe.exe")
+        print("\n[build] Inno Setup failed. PyInstaller output is still available at: dist/JedaGate/JedaGate.exe")
     return code
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="JedaExe project wrapper")
+    parser = argparse.ArgumentParser(description="JedaGate project wrapper")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--dev", action="store_true", help="Run the application in development mode")
     group.add_argument("--build", action="store_true", help="Build .exe and Windows installer into dist/")

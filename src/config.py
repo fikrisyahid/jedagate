@@ -71,9 +71,21 @@ def get_default_checklist(lang: str) -> list[str]:
 
 
 def get_base_dir() -> Path:
-    """Return the directory where config.json lives (next to .exe when frozen, else project root)."""
+    """Return the directory where config.json lives.
+
+    - Windows (frozen): same folder as the .exe (portable / per-user install).
+    - macOS (frozen): ~/Library/Application Support/JedaGate.
+    - Linux (frozen): $XDG_CONFIG_HOME/JedaGate or ~/.config/JedaGate.
+    - Development (non-frozen): project root.
+    """
     if getattr(sys, "frozen", False):
-        return Path(sys.executable).resolve().parent
+        if sys.platform == "win32":
+            return Path(sys.executable).resolve().parent
+        if sys.platform == "darwin":
+            return Path.home() / "Library" / "Application Support" / "JedaGate"
+        xdg = os.environ.get("XDG_CONFIG_HOME")
+        base = Path(xdg) if xdg else Path.home() / ".config"
+        return base / "JedaGate"
     return Path(__file__).resolve().parent.parent
 
 

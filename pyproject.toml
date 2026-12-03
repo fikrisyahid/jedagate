@@ -1,5 +1,5 @@
 [project]
-name = "jedaexe"
+name = "jedagate"
 version = "0.1.0"
 description = "A simple PySide6 Windows app that pauses selected .exe launches with a mandatory checklist."
 requires-python = ">=3.12"

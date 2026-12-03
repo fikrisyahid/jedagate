@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import shutil
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -201,11 +202,18 @@ class AppEditorDialog(QDialog):
         self._toggle_app_time_inputs()
 
     def _browse_exe(self) -> None:
+        if sys.platform == "win32":
+            file_filter = "Executable Files (*.exe)"
+        elif sys.platform == "darwin":
+            file_filter = "Applications (*.app);;All Files (*)"
+        else:
+            file_filter = "All Files (*)"
+
         file_path, _ = QFileDialog.getOpenFileName(
             self,
             self.translator.t("btn_browse"),
             "",
-            "Executable Files (*.exe)",
+            file_filter,
         )
         if file_path:
             self.exe_input.setText(file_path)
@@ -254,7 +262,7 @@ class AppEditorDialog(QDialog):
 
         path_obj = Path(raw)
         exe_name = path_obj.name
-        if not exe_name.lower().endswith(".exe"):
+        if sys.platform == "win32" and not exe_name.lower().endswith(".exe"):
             exe_name += ".exe"
         exe_path = str(path_obj) if path_obj.is_absolute() else ""
 

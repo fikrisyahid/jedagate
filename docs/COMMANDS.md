@@ -13,7 +13,7 @@ uv run manage.py --dev
 ```powershell
 uv run manage.py --build
 ```
-> **Note:** To generate `dist/JedaExe-Setup.exe`, install **Inno Setup 6** (`winget install JRSoftware.InnoSetup`). Without Inno Setup, the build still produces the standalone application in `dist/JedaExe/JedaExe.exe`.
+> **Note:** To generate `dist/JedaGate-Setup.exe`, install **Inno Setup 6** (`winget install JRSoftware.InnoSetup`). Without Inno Setup, the build still produces the standalone application in `dist/JedaGate/JedaGate.exe`.
 
 ---
 
@@ -36,10 +36,10 @@ uv run python src/main.py --minimized
 
 ### Build `.exe` with PyInstaller
 ```powershell
-uv run pyinstaller --noconfirm --clean --windowed --name JedaExe --icon assets/icon.ico --add-data "assets;assets" --paths src src/main.py
+uv run pyinstaller --noconfirm --clean --windowed --name JedaGate --icon assets/icon.ico --add-data "assets;assets" --paths src src/main.py
 ```
 
 ### Build Windows Installer with Inno Setup
 ```powershell
-& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\jedaexe.iss
+& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\jedagate.iss
 ```

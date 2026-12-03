@@ -1,11 +1,11 @@
 # Architecture
 
 ## Overview
-**JedaExe** is a lightweight Windows desktop application built with Python and PySide6. It monitors user-configured `.exe` files in the background and pauses their launch with a mandatory checklist dialog.
+**JedaGate** is a lightweight Windows desktop application built with Python and PySide6. It monitors user-configured `.exe` files in the background and pauses their launch with a mandatory checklist dialog.
 
 ## Directory Structure
 - `src/main.py`: Entry point, single-instance guard (`QLocalServer`), first-run language prompt, and wiring between `ProcessMonitor`, `MainWindow`, and `TrayManager`.
-- `src/config.py`: Manages `config.json`. When running as a frozen `.exe`, `config.json` is stored in the same directory as `JedaExe.exe`. During development, it is stored in the project root.
+- `src/config.py`: Manages `config.json`. When running as a frozen `.exe`, `config.json` is stored in the same directory as `JedaGate.exe`. During development, it is stored in the project root.
 - `src/monitor.py`: Background `QThread` powered by `psutil` that watches for newly spawned processes.
 - `src/i18n.py`: Translation dictionary for Indonesian (`id`) and English (`en`).
 - `src/theme.py`: Theme switcher supporting `light`, `dark`, and `system` (reads Windows `AppsUseLightTheme` registry key).
@@ -26,4 +26,4 @@
    - Once closed, launching it again will trigger the checklist dialog.
 
 ## Installer & Storage Design
-The Inno Setup script (`installer/jedaexe.iss`) uses `PrivilegesRequired=lowest` and installs to `%LOCALAPPDATA%\Programs\JedaExe`. This guarantees `JedaExe.exe` can read and write `config.json` in its own directory without requiring Administrator privileges.
+The Inno Setup script (`installer/jedagate.iss`) uses `PrivilegesRequired=lowest` and installs to `%LOCALAPPDATA%\Programs\JedaGate`. This guarantees `JedaGate.exe` can read and write `config.json` in its own directory without requiring Administrator privileges.

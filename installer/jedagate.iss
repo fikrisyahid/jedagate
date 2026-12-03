@@ -1,6 +1,6 @@
-#define MyAppName "JedaExe"
+#define MyAppName "JedaGate"
 #define MyAppVersion "0.1.0"
-#define MyAppExeName "JedaExe.exe"
+#define MyAppExeName "JedaGate.exe"
 
 [Setup]
 AppId={{8F6E2C41-7C9B-4B9E-9A55-2D1F7E3D9A10}
@@ -11,7 +11,7 @@ DefaultDirName={localappdata}\Programs\{#MyAppName}
 DefaultGroupName={#MyAppName}
 PrivilegesRequired=lowest
 OutputDir=..\dist
-OutputBaseFilename=JedaExe-Setup
+OutputBaseFilename=JedaGate-Setup
 SetupIconFile=..\assets\icon.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma
@@ -25,7 +25,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "..\dist\JedaExe\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\dist\JedaGate\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
@@ -67,7 +67,7 @@ begin
     if FileExists(ConfigPath) and not UninstallSilent then
     begin
       if MsgBox(
-        'Do you also want to delete JedaExe app data (config.json)?',
+        'Do you also want to delete JedaGate app data (config.json)?',
         mbConfirmation,
         MB_YESNO or MB_DEFBUTTON2
       ) = IDYES then

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -62,8 +63,12 @@ class ProcessMonitor(QThread):
             target_path = (app.get("path") or "").strip().lower()
             target_name = (app.get("name") or "").strip().lower()
 
-            if target_path and exe_lower and Path(target_path) == Path(exe_lower):
-                return app
+            if target_path and exe_lower:
+                if Path(target_path) == Path(exe_lower):
+                    return app
+                # macOS .app bundle: target is /Applications/Foo.app, proc_exe is inside .../Foo.app/Contents/MacOS/...
+                if target_path.endswith(".app") and exe_lower.startswith(target_path.rstrip("/") + "/"):
+                    return app
             if target_name and name_lower == target_name:
                 return app
         return None
@@ -74,14 +79,23 @@ class ProcessMonitor(QThread):
         with self._lock:
             self._grace_exes[exe_name] = time.monotonic() + 3.0
 
-        args = cmdline if cmdline else [exe_path]
         work_dir = cwd if cwd and Path(cwd).exists() else str(Path(exe_path).parent)
         try:
-            proc = subprocess.Popen(
-                args,
-                cwd=work_dir,
-                creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP,
-            )
+            if sys.platform == "win32":
+                args = cmdline if cmdline else [exe_path]
+                flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(
+                    subprocess, "CREATE_NEW_PROCESS_GROUP", 0
+                )
+                proc = subprocess.Popen(args, cwd=work_dir, creationflags=flags)
+            elif sys.platform == "darwin" and ".app" in exe_path.lower():
+                # Relaunch macOS .app bundle cleanly via `open -a`
+                idx = exe_path.lower().find(".app")
+                bundle_path = exe_path[: idx + 4]
+                proc = subprocess.Popen(["open", "-a", bundle_path], start_new_session=True)
+            else:
+                args = cmdline if cmdline else [exe_path]
+                proc = subprocess.Popen(args, cwd=work_dir, start_new_session=True)
+
             with self._lock:
                 self._allowed_pids.add(proc.pid)
                 self._known_pids.add(proc.pid)
