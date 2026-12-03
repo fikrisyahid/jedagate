@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   check-version:
@@ -108,11 +109,14 @@ jobs:
             --title "JedaGate v${VERSION}" \
             --notes "See [CHANGELOG.md](CHANGELOG.md) for details."
 
-      - name: Sync main back into staging
+      - name: Open PR to sync main back into staging
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.check-version.outputs.version }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin staging
-          git checkout staging
-          git merge --no-edit origin/main
-          git push origin staging
+          gh pr create \
+            --base staging \
+            --head main \
+            --title "chore(release): sync main (v${VERSION}) back into staging" \
+            --label chore \
+            --body "$(printf '## Summary\nSync release commit for **v%s** from `main` back into `staging`.\n\n## Changelog\nInternal release sync for v%s.\n\n## Testing\n- Automated release build and checks passed on `main`.' "${VERSION}" "${VERSION}")" || true
