@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime, time as dt_time
 import json
 import os
 import sys
@@ -17,10 +18,17 @@ DEFAULT_CHECKLISTS: dict[str, list[str]] = {
     ],
 }
 
+DEFAULT_ACTIVE_HOURS: dict[str, Any] = {
+    "enabled": False,
+    "start": "08:00",
+    "end": "21:00",
+}
+
 DEFAULT_CONFIG: dict[str, Any] = {
     "language": None,  # "id" or "en"; None triggers first-run prompt
     "theme": "system",  # "light", "dark", "system"
     "run_on_startup": False,
+    "active_hours": dict(DEFAULT_ACTIVE_HOURS),
     "global_checklist": [],
     "apps": [],
     # Each app entry:
@@ -29,9 +37,33 @@ DEFAULT_CONFIG: dict[str, Any] = {
     #   "path": "C:/path/to/game.exe",  # optional, empty means match by exe name
     #   "enabled": True,
     #   "mode": "global",  # "global" or "custom"
-    #   "checklist": []    # used when mode == "custom"
+    #   "checklist": [],   # used when mode == "custom"
+    #   "schedule_mode": "global",  # "global" or "custom"
+    #   "active_hours": {"enabled": False, "start": "08:00", "end": "21:00"}
     # }
 }
+
+
+def _parse_hhmm(value: str, fallback: dt_time) -> dt_time:
+    try:
+        parts = value.strip().split(":")
+        return dt_time(int(parts[0]), int(parts[1]))
+    except (ValueError, IndexError, AttributeError):
+        return fallback
+
+
+def is_within_active_hours(schedule: dict[str, Any] | None, now: dt_time | None = None) -> bool:
+    if not schedule or not schedule.get("enabled", False):
+        return True
+    current = now if now is not None else datetime.now().time()
+    start = _parse_hhmm(str(schedule.get("start", "08:00")), dt_time(8, 0))
+    end = _parse_hhmm(str(schedule.get("end", "21:00")), dt_time(21, 0))
+    if start == end:
+        return True
+    if start < end:
+        return start <= current < end
+    # Overnight window (e.g., 22:00 - 06:00)
+    return current >= start or current < end
 
 
 def get_default_checklist(lang: str) -> list[str]:
@@ -102,6 +134,21 @@ class ConfigManager:
         self.save()
 
     @property
+    def active_hours(self) -> dict[str, Any]:
+        merged = dict(DEFAULT_ACTIVE_HOURS)
+        raw = self.data.get("active_hours")
+        if isinstance(raw, dict):
+            merged.update(raw)
+        return merged
+
+    @active_hours.setter
+    def active_hours(self, value: dict[str, Any]) -> None:
+        merged = dict(DEFAULT_ACTIVE_HOURS)
+        merged.update(value)
+        self.data["active_hours"] = merged
+        self.save()
+
+    @property
     def global_checklist(self) -> list[str]:
         return list(self.data.get("global_checklist", []))
 
@@ -123,3 +170,10 @@ class ConfigManager:
         if app_entry.get("mode") == "custom":
             return list(app_entry.get("checklist", []))
         return self.global_checklist
+
+    def is_app_monitored_now(self, app_entry: dict[str, Any], now: dt_time | None = None) -> bool:
+        if app_entry.get("schedule_mode") == "custom":
+            schedule = app_entry.get("active_hours")
+        else:
+            schedule = self.active_hours
+        return is_within_active_hours(schedule, now=now)

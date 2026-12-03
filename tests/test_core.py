@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import time as dt_time
 import sys
 import tempfile
 import unittest
@@ -11,7 +12,7 @@ SRC_DIR = str(ROOT / "src")
 if SRC_DIR not in sys.path:
     sys.path.insert(0, SRC_DIR)
 
-from config import ConfigManager, get_default_checklist  # noqa: E402
+from config import ConfigManager, get_default_checklist, is_within_active_hours  # noqa: E402
 from monitor import ProcessMonitor  # noqa: E402
 
 
@@ -74,6 +75,38 @@ class TestCoreLogic(unittest.TestCase):
                 self.assertIsNone(monitor._match_target("disabled.exe", r"C:\disabled.exe"))
                 # Unlisted app must not match
                 self.assertIsNone(monitor._match_target("notepad.exe", r"C:\Windows\notepad.exe"))
+
+    def test_active_hours_schedule(self) -> None:
+        # Disabled schedule is always active
+        self.assertTrue(is_within_active_hours({"enabled": False, "start": "08:00", "end": "21:00"}, dt_time(23, 0)))
+
+        # Daytime window 08:00 - 21:00
+        day = {"enabled": True, "start": "08:00", "end": "21:00"}
+        self.assertTrue(is_within_active_hours(day, dt_time(8, 0)))
+        self.assertTrue(is_within_active_hours(day, dt_time(15, 30)))
+        self.assertFalse(is_within_active_hours(day, dt_time(21, 0)))
+        self.assertFalse(is_within_active_hours(day, dt_time(22, 30)))
+
+        # Overnight window 22:00 - 06:00
+        night = {"enabled": True, "start": "22:00", "end": "06:00"}
+        self.assertTrue(is_within_active_hours(night, dt_time(23, 0)))
+        self.assertTrue(is_within_active_hours(night, dt_time(3, 0)))
+        self.assertFalse(is_within_active_hours(night, dt_time(12, 0)))
+
+        # Per-app override vs global
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg_path = Path(tmp) / "config.json"
+            with patch("config.get_config_path", return_value=cfg_path):
+                cfg = ConfigManager()
+                cfg.active_hours = {"enabled": True, "start": "08:00", "end": "21:00"}
+                app_global = {"name": "a.exe", "schedule_mode": "global"}
+                app_custom = {
+                    "name": "b.exe",
+                    "schedule_mode": "custom",
+                    "active_hours": {"enabled": True, "start": "08:00", "end": "18:00"},
+                }
+                self.assertTrue(cfg.is_app_monitored_now(app_global, dt_time(20, 0)))
+                self.assertFalse(cfg.is_app_monitored_now(app_custom, dt_time(20, 0)))
 
 
 if __name__ == "__main__":

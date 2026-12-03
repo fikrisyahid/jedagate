@@ -4,7 +4,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QFileInfo, Qt, Signal
+from PySide6.QtCore import QFileInfo, QTime, Qt, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -27,12 +27,20 @@ from PySide6.QtWidgets import (
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
+    QTimeEdit,
     QVBoxLayout,
     QWidget,
 )
 
-from config import ConfigManager
+from config import ConfigManager, DEFAULT_ACTIVE_HOURS
 from i18n import Translator
+
+
+def _str_to_qtime(value: str, fallback: str) -> QTime:
+    parsed = QTime.fromString(value, "HH:mm")
+    if parsed.isValid():
+        return parsed
+    return QTime.fromString(fallback, "HH:mm")
 
 
 class AppEditorDialog(QDialog):
@@ -119,6 +127,41 @@ class AppEditorDialog(QDialog):
 
         layout.addWidget(self.custom_container)
 
+        # Active hours schedule mode
+        layout.addWidget(QLabel(translator.t("app_schedule_label")))
+        sched_mode_row = QHBoxLayout()
+        self.rb_sched_global = QRadioButton(translator.t("mode_global"))
+        self.rb_sched_custom = QRadioButton(translator.t("mode_custom"))
+        self.rb_sched_global.setChecked(True)
+        self.rb_sched_global.toggled.connect(self._toggle_schedule_section)
+        sched_mode_row.addWidget(self.rb_sched_global)
+        sched_mode_row.addWidget(self.rb_sched_custom)
+        sched_mode_row.addStretch()
+        layout.addLayout(sched_mode_row)
+
+        self.sched_container = QWidget()
+        sched_layout = QVBoxLayout(self.sched_container)
+        sched_layout.setContentsMargins(0, 4, 0, 0)
+        sched_layout.setSpacing(6)
+
+        self.cb_app_active_hours = QCheckBox(translator.t("settings_active_hours"))
+        self.cb_app_active_hours.toggled.connect(self._toggle_app_time_inputs)
+        sched_layout.addWidget(self.cb_app_active_hours)
+
+        app_time_row = QHBoxLayout()
+        app_time_row.addWidget(QLabel(translator.t("settings_active_from")))
+        self.app_time_start = QTimeEdit(_str_to_qtime(DEFAULT_ACTIVE_HOURS["start"], "08:00"))
+        self.app_time_start.setDisplayFormat("HH:mm")
+        app_time_row.addWidget(self.app_time_start)
+        app_time_row.addWidget(QLabel(translator.t("settings_active_to")))
+        self.app_time_end = QTimeEdit(_str_to_qtime(DEFAULT_ACTIVE_HOURS["end"], "21:00"))
+        self.app_time_end.setDisplayFormat("HH:mm")
+        app_time_row.addWidget(self.app_time_end)
+        app_time_row.addStretch()
+        sched_layout.addLayout(app_time_row)
+
+        layout.addWidget(self.sched_container)
+
         # Dialog buttons
         btn_row = QHBoxLayout()
         btn_row.addStretch()
@@ -139,8 +182,16 @@ class AppEditorDialog(QDialog):
                 self.rb_custom.setChecked(True)
             for item in app_entry.get("checklist", []):
                 self.custom_list.addItem(item)
+            if app_entry.get("schedule_mode") == "custom":
+                self.rb_sched_custom.setChecked(True)
+            ah = app_entry.get("active_hours") or DEFAULT_ACTIVE_HOURS
+            self.cb_app_active_hours.setChecked(bool(ah.get("enabled", False)))
+            self.app_time_start.setTime(_str_to_qtime(str(ah.get("start", "08:00")), "08:00"))
+            self.app_time_end.setTime(_str_to_qtime(str(ah.get("end", "21:00")), "21:00"))
 
         self._toggle_custom_section()
+        self._toggle_schedule_section()
+        self._toggle_app_time_inputs()
 
     def _browse_exe(self) -> None:
         file_path, _ = QFileDialog.getOpenFileName(
@@ -154,6 +205,14 @@ class AppEditorDialog(QDialog):
 
     def _toggle_custom_section(self) -> None:
         self.custom_container.setVisible(self.rb_custom.isChecked())
+
+    def _toggle_schedule_section(self) -> None:
+        self.sched_container.setVisible(self.rb_sched_custom.isChecked())
+
+    def _toggle_app_time_inputs(self) -> None:
+        enabled = self.cb_app_active_hours.isChecked()
+        self.app_time_start.setEnabled(enabled)
+        self.app_time_end.setEnabled(enabled)
 
     def _add_custom_item(self) -> None:
         text = self.custom_input.text().strip()
@@ -210,6 +269,12 @@ class AppEditorDialog(QDialog):
             "enabled": self.cb_enabled.isChecked(),
             "mode": mode,
             "checklist": custom_items,
+            "schedule_mode": "custom" if self.rb_sched_custom.isChecked() else "global",
+            "active_hours": {
+                "enabled": self.cb_app_active_hours.isChecked(),
+                "start": self.app_time_start.time().toString("HH:mm"),
+                "end": self.app_time_end.time().toString("HH:mm"),
+            },
         }
         self.accept()
 
@@ -346,6 +411,36 @@ class MainWindow(QMainWindow):
         self.cb_startup.toggled.connect(self._on_startup_toggled)
         layout.addWidget(self.cb_startup)
 
+        # Global active hours
+        ah = self.config.active_hours
+        self.cb_active_hours = QCheckBox()
+        self.cb_active_hours.setChecked(bool(ah.get("enabled", False)))
+        self.cb_active_hours.toggled.connect(self._on_active_hours_changed)
+        layout.addWidget(self.cb_active_hours)
+
+        time_row = QHBoxLayout()
+        self.lbl_active_from = QLabel()
+        time_row.addWidget(self.lbl_active_from)
+        self.time_start = QTimeEdit(_str_to_qtime(str(ah.get("start", "08:00")), "08:00"))
+        self.time_start.setDisplayFormat("HH:mm")
+        self.time_start.timeChanged.connect(self._on_active_hours_changed)
+        time_row.addWidget(self.time_start)
+
+        self.lbl_active_to = QLabel()
+        time_row.addWidget(self.lbl_active_to)
+        self.time_end = QTimeEdit(_str_to_qtime(str(ah.get("end", "21:00")), "21:00"))
+        self.time_end.setDisplayFormat("HH:mm")
+        self.time_end.timeChanged.connect(self._on_active_hours_changed)
+        time_row.addWidget(self.time_end)
+        time_row.addStretch()
+        layout.addLayout(time_row)
+
+        self.lbl_active_hint = QLabel()
+        self.lbl_active_hint.setWordWrap(True)
+        layout.addWidget(self.lbl_active_hint)
+
+        self._sync_active_hours_inputs()
+
         layout.addStretch()
 
         self.lbl_config_path = QLabel()
@@ -381,6 +476,10 @@ class MainWindow(QMainWindow):
         self.combo_theme.setItemText(1, t("theme_light"))
         self.combo_theme.setItemText(2, t("theme_dark"))
         self.cb_startup.setText(t("settings_startup"))
+        self.cb_active_hours.setText(t("settings_active_hours"))
+        self.lbl_active_from.setText(t("settings_active_from"))
+        self.lbl_active_to.setText(t("settings_active_to"))
+        self.lbl_active_hint.setText(t("settings_active_hint"))
         self.lbl_config_path.setText(f"{t('settings_config_path')} {self.config.path}")
 
         self._refresh_apps_table()
@@ -492,6 +591,19 @@ class MainWindow(QMainWindow):
 
     def _on_startup_toggled(self, checked: bool) -> None:
         self.startup_changed.emit(checked)
+
+    def _sync_active_hours_inputs(self) -> None:
+        enabled = self.cb_active_hours.isChecked()
+        self.time_start.setEnabled(enabled)
+        self.time_end.setEnabled(enabled)
+
+    def _on_active_hours_changed(self) -> None:
+        self._sync_active_hours_inputs()
+        self.config.active_hours = {
+            "enabled": self.cb_active_hours.isChecked(),
+            "start": self.time_start.time().toString("HH:mm"),
+            "end": self.time_end.time().toString("HH:mm"),
+        }
 
     def force_quit(self) -> None:
         self._force_quit = True

@@ -57,6 +57,8 @@ class ProcessMonitor(QThread):
         for app in self.config.apps:
             if not app.get("enabled", True):
                 continue
+            if not self.config.is_app_monitored_now(app):
+                continue
             target_path = (app.get("path") or "").strip().lower()
             target_name = (app.get("name") or "").strip().lower()
 
