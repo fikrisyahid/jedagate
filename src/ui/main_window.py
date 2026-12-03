@@ -1,15 +1,18 @@
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QFileInfo, Qt, Signal
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
     QComboBox,
     QDialog,
     QFileDialog,
+    QFileIconProvider,
     QFormLayout,
     QHBoxLayout,
     QHeaderView,
@@ -222,6 +225,7 @@ class MainWindow(QMainWindow):
         self.config = config
         self.translator = translator
         self._force_quit = False
+        self._icon_provider = QFileIconProvider()
 
         self.resize(620, 460)
         self.tabs = QTabWidget()
@@ -381,6 +385,16 @@ class MainWindow(QMainWindow):
 
         self._refresh_apps_table()
 
+    def _get_exe_icon(self, app: dict[str, Any]) -> QIcon:
+        exe_path = (app.get("path") or "").strip()
+        if exe_path and Path(exe_path).exists():
+            return self._icon_provider.icon(QFileInfo(exe_path))
+        exe_name = (app.get("name") or "").strip()
+        resolved = shutil.which(exe_name) if exe_name else None
+        if resolved:
+            return self._icon_provider.icon(QFileInfo(resolved))
+        return self._icon_provider.icon(QFileIconProvider.IconType.File)
+
     def _refresh_apps_table(self) -> None:
         t = self.translator.t
         apps = self.config.apps
@@ -390,7 +404,8 @@ class MainWindow(QMainWindow):
             mode_text = t("mode_custom" if app.get("mode") == "custom" else "mode_global")
             status_text = t("status_active" if app.get("enabled", True) else "status_paused")
 
-            self.apps_table.setItem(row, 0, QTableWidgetItem(name_text))
+            name_item = QTableWidgetItem(self._get_exe_icon(app), name_text)
+            self.apps_table.setItem(row, 0, name_item)
             self.apps_table.setItem(row, 1, QTableWidgetItem(mode_text))
             self.apps_table.setItem(row, 2, QTableWidgetItem(status_text))
 
